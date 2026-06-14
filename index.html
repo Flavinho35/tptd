@@ -405,6 +405,27 @@
     font-weight: 300;
   }
   .final-message strong { font-weight: 500; font-style: normal; }
+
+  /* ── DOLLAR RAIN ── */
+  .dollar-rain {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 999;
+  }
+  .dollar {
+    position: absolute;
+    top: -60px;
+    font-size: 28px;
+    animation: fall linear forwards;
+    opacity: 0.85;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
 </style>
 </head>
 <body>
@@ -445,8 +466,8 @@
     <div class="separator"></div>
   </div>
   <div class="card">
-    <div class="forfeit-title">Oh non,<br>tu as perdu...</div>
-    <div class="forfeit-sub">Clique sur l'un des boutons.</div>
+    <div class="forfeit-title" id="forfeit-title"></div>
+    <div class="forfeit-sub">Choisis ta sentence.</div>
     <div class="asso-grid" id="asso-grid"></div>
     <button class="btn btn-black" id="btn-continue" style="display:none" onclick="continueAfterForfeit()">CONTINUER</button>
   </div>
@@ -463,24 +484,46 @@
     <div class="final-amount" id="final-amount">0€</div>
     <div class="final-label-bottom">DONNÉS POUR LA BONNE CAUSE ❤️</div>
     <div class="final-divider"></div>
-    <div class="final-message">Félicitations, tu viens de participer à sauver le monde. Prochaine étape : votes Glucksmann en 2027 et monte un éco-potager.<br><br>Tocard.</div>
+    <div class="final-message">Félicitations, tu viens de participer à sauver le monde. Rima Hassan approuve ton engagement. Prochaine étape : votes Glucksmann en 2027 et monte un éco-potager tout en devenant supporter du PSG (parce que t'es un mec proche du peuple quand même).<br><br>Tocard.</div>
+    <div style="margin-top:24px">
+      <button class="btn btn-black" onclick="restartQuiz()">REJOUER</button>
+    </div>
   </div>
 </div>
 
 <script>
 // ─── ASSOS ───────────────────────────────────────────────────────────────────
-const ASSOS = [
-  { id:1, url:"#asso1", used:false },
-  { id:2, url:"#asso2", used:false },
-  { id:3, url:"#asso3", used:false },
-  { id:4, url:"#asso4", used:false },
-  { id:5, url:"#asso5", used:false },
-  { id:6, url:"#asso6", used:false },
-  { id:7, url:"#asso7", used:false },
-  { id:8, url:"#asso8", used:false },
+const ASSO_URLS = [
+  "https://www.helloasso.com/associations/fransgenre",
+  "https://www.helloasso.com/associations/association-assa-traore",
+  "https://www.helloasso.com/associations/maison-jeunes-migrants",
+  "https://actionpopulaire.fr/financer/",
+  "https://www.helloasso.com/associations/lallab",
+  "https://www.helloasso.com/associations/soutenons-nous-toutes",
+  "https://www.helloasso.com/associations/association-outrans",
+  "https://www.helloasso.com/associations/licra"
 ];
 
-// ─── RENNAIS 10 ──────────────────────────────────────────────────────────────
+let ASSOS = [];
+
+function shuffleAssos() {
+  const urls = [...ASSO_URLS].sort(() => Math.random() - 0.5);
+  ASSOS = urls.map((url, i) => ({ id: i+1, url, used: false }));
+}
+
+// ─── FORFEIT MESSAGES ────────────────────────────────────────────────────────
+const FORFEIT_MESSAGES = [
+  "Tu as perdu ?<br>Sors la carte bleue !",
+  "Oh non Zinédine,<br>pas maintenant...",
+  "T'es le FC Metz<br>en fait ?",
+  "À ce stade là, on dirait<br>la carrière d'Abou Diaby...",
+  "On est en train de revivre Knysna...",
+  "Bon maintenant<br>tu connais le tarif...",
+  "Putain mais<br>quelle chèvre !",
+  "Même pas foutu<br>de sauver l'honneur..."
+];
+
+
 const RENNAIS_10 = [
   "dubaele","delamontagne","nonda","gourvennec","delaye","gourcuff","moreira",
   "wiltord","leroy","gyan","dalmat","diallo","kadir","grosicki","henrique",
@@ -527,7 +570,7 @@ const QUESTIONS = [
   {
     number:"4",
     text:"Quel est le nombre maximum de caractères pour le nom d'un joueur au dos des maillots, en compétition FIFA ?",
-    anecdote:null,
+    anecdote:"Le saviez-vous ? Le fils de Jean II Makoun s'appelle Jean III Makoun.",
     photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/4_ohsarb.jpg",
     type:"text",
     correctAnswer: "Il n'y en a pas — c'est une question piège !",
@@ -622,7 +665,7 @@ function showScreen(id) {
 // ─── START ───────────────────────────────────────────────────────────────────
 function startQuiz() {
   currentQ=0; wrongCount=0; selectedMCQ=null;
-  ASSOS.forEach(a=>a.used=false);
+  shuffleAssos();
   renderQuestion();
   showScreen('screen-question');
 }
@@ -769,6 +812,8 @@ function handleNext() {
 
 // ─── FORFEIT ─────────────────────────────────────────────────────────────────
 function showForfeit() {
+  const msg = FORFEIT_MESSAGES[wrongCount - 1] || FORFEIT_MESSAGES[0];
+  document.getElementById('forfeit-title').innerHTML = msg;
   renderAssoGrid();
   showScreen('screen-forfeit');
 }
@@ -789,12 +834,27 @@ function renderAssoGrid() {
 
 function handleDonate(asso, btn) {
   asso.used = true;
-  btn.classList.add('used');
+  // Grey out ALL buttons so only one can be clicked
+  document.querySelectorAll('.asso-btn').forEach(b => {
+    b.classList.add('used');
+    b.style.pointerEvents = 'none';
+  });
+  btn.classList.remove('used');
+  btn.style.opacity = '1';
+  btn.style.boxShadow = '0 0 0 3px rgba(0,0,0,0.3)';
   document.getElementById('btn-continue').style.display = 'block';
   if(asso.url && !asso.url.startsWith('#')) window.open(asso.url,'_blank');
 }
 
 function continueAfterForfeit() { advanceQuestion(); }
+
+// ─── RESTART ─────────────────────────────────────────────────────────────────
+function restartQuiz() {
+  currentQ=0; wrongCount=0; selectedMCQ=null;
+  shuffleAssos();
+  renderQuestion();
+  showScreen('screen-question');
+}
 
 // ─── ADVANCE ─────────────────────────────────────────────────────────────────
 function advanceQuestion() {
@@ -805,8 +865,41 @@ function advanceQuestion() {
 
 // ─── FINAL ───────────────────────────────────────────────────────────────────
 function showFinal() {
-  document.getElementById('final-amount').textContent = (wrongCount * 5) + '€';
   showScreen('screen-final');
+  const total = wrongCount * 5;
+
+  // Counter animation
+  const el = document.getElementById('final-amount');
+  const duration = 1200;
+  const start = performance.now();
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.round(eased * total) + '€';
+    if(progress < 1) requestAnimationFrame(tick);
+    else el.textContent = total + '€';
+  }
+  requestAnimationFrame(tick);
+
+  // Dollar rain
+  if(total > 0) {
+    const rain = document.createElement('div');
+    rain.className = 'dollar-rain';
+    document.body.appendChild(rain);
+    const count = 28;
+    for(let i = 0; i < count; i++) {
+      const d = document.createElement('span');
+      d.className = 'dollar';
+      d.textContent = '💵';
+      d.style.left = Math.random() * 100 + 'vw';
+      d.style.animationDuration = (1.2 + Math.random() * 1.8) + 's';
+      d.style.animationDelay = (Math.random() * 1.5) + 's';
+      d.style.fontSize = (20 + Math.random() * 18) + 'px';
+      rain.appendChild(d);
+    }
+    setTimeout(() => rain.remove(), 4000);
+  }
 }
 </script>
 </body>
