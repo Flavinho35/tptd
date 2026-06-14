@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>TU PERDS TU DONNES</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #ffffff;
+    --off-white: #f0ebe0;
+    --card-bg: #faf8f4;
+    --green: #27ae60;
+    --green-light: #edfaf3;
+    --red: #e0392d;
+    --red-light: #fdf1f0;
+    --accent: #d8d0c0;
+    --text-muted: rgba(10,10,10,0.42);
+  }
+
+  html { height: 100%; }
+
+  body {
+    background: var(--off-white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 18px 56px;
+    /* subtle noise texture */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; width: 100%; max-width: 440px; }
+  .screen.active { display: block; animation: slideUp 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(22px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── HEADER ── */
+  .header { text-align: center; margin-bottom: 24px; }
+  .brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--black);
+    opacity: 0.75;
+    margin-bottom: 7px;
+  }
+  .separator { width: 24px; height: 2px; background: var(--black); margin: 0 auto; opacity: 0.5; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 32px 26px 28px;
+    box-shadow:
+      0 1px 2px rgba(0,0,0,0.04),
+      0 4px 12px rgba(0,0,0,0.06),
+      0 16px 40px rgba(0,0,0,0.06);
+    border: 1px solid rgba(255,255,255,0.9);
+  }
+
+  /* ── QUESTION PHOTO ── */
+  .q-photo {
+    width: calc(100% + 52px);
+    margin: -32px -26px 24px;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+    aspect-ratio: 2 / 1;
+    background: #e0dbd0;
+    position: relative;
+  }
+  .q-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: grayscale(100%);
+  }
+  .q-photo--bottom img {
+    object-position: center 40%;
+  }
+
+  /* ── Q TEXT ── */
+  .q-text {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--black);
+    margin-bottom: 12px;
+  }
+
+  /* ── ANECDOTE ── */
+  .anecdote {
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.03);
+    border-radius: 8px;
+  }
+
+  /* ── INPUT LABEL ── */
+  .input-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* ── INPUTS ── */
+  .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+
+  .text-input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1.5px solid rgba(0,0,0,0.09);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: var(--black);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    -webkit-appearance: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .text-input:focus {
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px rgba(10,10,10,0.07);
+  }
+  .text-input.valid {
+    border-color: var(--green);
+    background: var(--green-light);
+    color: #1a6e40;
+    box-shadow: 0 0 0 3px rgba(39,174,96,0.1);
+  }
+  .text-input.invalid {
+    border-color: var(--red);
+    background: var(--red-light);
+    color: #9b2319;
+    box-shadow: 0 0 0 3px rgba(224,57,45,0.1);
+  }
+
+  /* ── MCQ ── */
+  .mcq-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+
+  .mcq-option {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 15px;
+    border: 1.5px solid rgba(0,0,0,0.08);
+    border-radius: 10px;
+    cursor: pointer;
+    background: var(--white);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .mcq-option:active { transform: scale(0.985); }
+  .mcq-option.selected {
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px rgba(10,10,10,0.07);
+  }
+  .mcq-option.correct {
+    border-color: var(--green);
+    background: var(--green-light);
+    pointer-events: none;
+    box-shadow: 0 0 0 3px rgba(39,174,96,0.1);
+  }
+  .mcq-option.wrong {
+    border-color: var(--red);
+    background: var(--red-light);
+    pointer-events: none;
+    box-shadow: 0 0 0 3px rgba(224,57,45,0.1);
+  }
+  .mcq-option.disabled { pointer-events: none; }
+
+  .mcq-radio {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.18);
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .mcq-option.selected .mcq-radio { border-color: var(--black); background: var(--black); }
+  .mcq-option.correct  .mcq-radio { border-color: var(--green); background: var(--green); }
+  .mcq-option.wrong    .mcq-radio { border-color: var(--red);   background: var(--red); }
+  .mcq-radio-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .mcq-option.selected .mcq-radio-dot,
+  .mcq-option.correct  .mcq-radio-dot,
+  .mcq-option.wrong    .mcq-radio-dot { opacity: 1; }
+  .mcq-label { font-size: 15px; color: var(--black); line-height: 1.3; }
+
+  /* ── BUTTON ── */
+  .btn {
+    width: 100%;
+    padding: 15px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.14em;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.18s, transform 0.1s, box-shadow 0.18s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-black {
+    background: var(--black);
+    color: var(--white);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+  }
+  .btn-black:hover { opacity: 0.88; box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
+  .btn-black:disabled { opacity: 0.25; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── FEEDBACK ── */
+  .feedback-block { display: none; margin-top: 16px; }
+  .feedback-block.show { display: block; animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .feedback-msg {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  .feedback-msg.correct-fb {
+    background: var(--green-light);
+    color: #1a6e40;
+    border: 1.5px solid rgba(39,174,96,0.3);
+  }
+  .feedback-msg.wrong-fb {
+    background: var(--red-light);
+    color: #9b2319;
+    border: 1.5px solid rgba(224,57,45,0.3);
+  }
+  .feedback-icon { font-size: 17px; flex-shrink: 0; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .progress-bar-wrap {
+    flex: 1;
+    height: 3px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--black);
+    border-radius: 10px;
+    transition: width 0.5s cubic-bezier(0.22,1,0.36,1);
+  }
+  .progress-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── START ── */
+  .start-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .start-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 14vw, 68px);
+    letter-spacing: 0.03em;
+    line-height: 0.95;
+    color: var(--black);
+    margin-bottom: 28px;
+  }
+  .start-lines { margin-bottom: 32px; }
+  .start-lines p {
+    font-size: 16px;
+    color: var(--black);
+    line-height: 2;
+    font-weight: 300;
+  }
+  .start-lines p strong { color: var(--black); font-weight: 500; }
+
+  /* ── FORFEIT ── */
+  .forfeit-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 10px;
+    opacity: 0.8;
+  }
+  .forfeit-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    color: var(--black);
+    margin-bottom: 8px;
+  }
+  .forfeit-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    font-weight: 300;
+  }
+  .asso-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .asso-btn {
+    aspect-ratio: 1 / 1;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.2s, box-shadow 0.15s;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .asso-btn:hover  { transform: translateY(-3px) scale(1.04); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+  .asso-btn:active { transform: scale(0.94); }
+  .asso-btn.used   { opacity: 0.15; cursor: not-allowed; pointer-events: none; transform: none; box-shadow: none; }
+
+  .asso-btn:nth-child(1) { background: linear-gradient(135deg,#e74c3c,#c0392b); }
+  .asso-btn:nth-child(2) { background: linear-gradient(135deg,#e67e22,#ca6f1e); }
+  .asso-btn:nth-child(3) { background: linear-gradient(135deg,#f1c40f,#d4ac0d); }
+  .asso-btn:nth-child(4) { background: linear-gradient(135deg,#2ecc71,#27ae60); }
+  .asso-btn:nth-child(5) { background: linear-gradient(135deg,#1abc9c,#17a589); }
+  .asso-btn:nth-child(6) { background: linear-gradient(135deg,#3498db,#2e86c1); }
+  .asso-btn:nth-child(7) { background: linear-gradient(135deg,#9b59b6,#8e44ad); }
+  .asso-btn:nth-child(8) { background: linear-gradient(135deg,#e91e8c,#c2185b); }
+
+  /* ── FINAL ── */
+  .final-label-top {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .final-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--black);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .final-label-bottom {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 32px;
+    font-weight: 300;
+  }
+  .final-divider {
+    width: 32px;
+    height: 2px;
+    background: var(--accent);
+    margin-bottom: 20px;
+  }
+  .final-message {
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--black);
+    font-weight: 300;
+  }
+  .final-message strong { font-weight: 500; font-style: normal; }
+</style>
+</head>
+<body>
+
+<!-- ═══ START ═══ -->
+<div class="screen active" id="screen-start">
+  <div class="card">
+    <div class="start-eyebrow">Quiz</div>
+    <div class="start-title">TU PERDS,<br>TU DONNES.</div>
+    <div class="start-lines">
+      <p>8 questions.</p>
+      <p>Ton PEL.</p>
+      <p>Bonne chance.</p>
+    </div>
+    <button class="btn btn-black" onclick="startQuiz()">COMMENCER</button>
+  </div>
+</div>
+
+<!-- ═══ QUESTION ═══ -->
+<div class="screen" id="screen-question">
+  <div class="header">
+    <div class="brand">TU PERDS TU DONNES</div>
+    <div class="separator"></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progress-label">1 / 8</div>
+  </div>
+  <div class="card" id="question-card"></div>
+</div>
+
+<!-- ═══ FORFEIT ═══ -->
+<div class="screen" id="screen-forfeit">
+  <div class="header">
+    <div class="brand">TU PERDS TU DONNES</div>
+    <div class="separator"></div>
+  </div>
+  <div class="card">
+    <div class="forfeit-title">Oh non,<br>tu as perdu...</div>
+    <div class="forfeit-sub">Clique sur l'un des boutons.</div>
+    <div class="asso-grid" id="asso-grid"></div>
+    <button class="btn btn-black" id="btn-continue" style="display:none" onclick="continueAfterForfeit()">CONTINUER</button>
+  </div>
+</div>
+
+<!-- ═══ FINAL ═══ -->
+<div class="screen" id="screen-final">
+  <div class="header">
+    <div class="brand">TU PERDS TU DONNES</div>
+    <div class="separator"></div>
+  </div>
+  <div class="card">
+    <div class="final-label-top">Total</div>
+    <div class="final-amount" id="final-amount">0€</div>
+    <div class="final-label-bottom">DONNÉS POUR LA BONNE CAUSE ❤️</div>
+    <div class="final-divider"></div>
+    <div class="final-message">Félicitations, tu viens de participer à sauver le monde. Prochaine étape : votes Glucksmann en 2027 et monte un éco-potager.<br><br>Tocard.</div>
+  </div>
+</div>
+
+<script>
+// ─── ASSOS ───────────────────────────────────────────────────────────────────
+const ASSOS = [
+  { id:1, url:"#asso1", used:false },
+  { id:2, url:"#asso2", used:false },
+  { id:3, url:"#asso3", used:false },
+  { id:4, url:"#asso4", used:false },
+  { id:5, url:"#asso5", used:false },
+  { id:6, url:"#asso6", used:false },
+  { id:7, url:"#asso7", used:false },
+  { id:8, url:"#asso8", used:false },
+];
+
+// ─── RENNAIS 10 ──────────────────────────────────────────────────────────────
+const RENNAIS_10 = [
+  "dubaele","delamontagne","nonda","gourvennec","delaye","gourcuff","moreira",
+  "wiltord","leroy","gyan","dalmat","diallo","kadir","grosicki","henrique",
+  "hunou","prcic","ben arfa","benarfa","guitane","del castillo","delcastillo",
+  "camavinga","sulemana","majer","doku","bourigeaud","doue","gouiri","james",
+  "szymanski"
+];
+
+// ─── QUESTIONS ───────────────────────────────────────────────────────────────
+const QUESTIONS = [
+  {
+    number:"1",
+    text:"Cite 5 joueurs qui ont porté le numéro 10 au Stade Rennais.",
+    anecdote:"Le saviez-vous ? Flavien Tait portait le numéro 20 car il avait un numéro 10 dans chaque pied.",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/1_lxuv6y.jpg",
+    type:"text5",
+    correctAnswer: "Au moins 5 parmi : Dubaële, Delamontagne, Nonda, Gourvennec, Delaye, Gourcuff, Moreira, Wiltord, Leroy, Gyan, Dalmat, Diallo, Kadir, Grosicki, Henrique, Hunou, Prcić, Ben Arfa, Guitane, Del Castillo, Camavinga, Sulemana, Majer, Doku, Bourigeaud, Doué, Gouiri, James, Szymański",
+    check(answers) {
+      const normed = answers.map(a => norm(a)).filter(a => a.length > 1);
+      const valid  = normed.filter(a => fuzzy(a, RENNAIS_10));
+      return [...new Set(valid)].length >= 5;
+    }
+  },
+  {
+    number:"2",
+    text:"De quelle origine est Hatem Ben Arfa ?",
+    anecdote:"Indice : ça n'est pas la Suède.",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/2_byk1e9.jpg",
+    type:"text",
+    correctAnswer: "Tunisie",
+    check(answer) {
+      return fuzzy(norm(answer), ["tunisie","tunisien","tunisienne","tunisian"]);
+    }
+  },
+  {
+    number:"3",
+    text:"En quelle année est né Christian Jeanpierre ?",
+    anecdote:"Anecdote : le regard bleu acier de Christian Jeanpierre a été forgé par Sauron dans les flammes du Mordor.",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/3_x4qfov.jpg",
+    type:"text",
+    correctAnswer: "1965",
+    check(answer) { return norm(answer).replace(/\s/g,'') === "1965"; }
+  },
+  {
+    number:"4",
+    text:"Quel est le nombre maximum de caractères pour le nom d'un joueur au dos des maillots, en compétition FIFA ?",
+    anecdote:null,
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/4_ohsarb.jpg",
+    type:"text",
+    correctAnswer: "Il n'y en a pas — c'est une question piège !",
+    check(answer) {
+      const a = norm(answer);
+      const keywords = [
+        "pas de limite","aucune limite","pas de maximum","aucun maximum",
+        "illimite","infini","infinite","infinity","sans limite","sans maximum",
+        "aucun","aucune","piege","truc","n'y a pas","pas de nombre",
+        "il n","pas limit","pas de regle","aucune regle","pas de restriction",
+        "n existe pas","nexiste pas","inexistant","n'existe"
+      ];
+      return keywords.some(k => a.includes(k));
+    }
+  },
+  {
+    number:"5",
+    text:"Qui est le meilleur buteur de l'histoire du championnat de National avec 73 réalisations ?",
+    anecdote:"Indice : il est passé par l'USSM.",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937498/5_w6c5y5.jpg",
+    type:"text",
+    correctAnswer: "Kevin Lefaix",
+    check(answer) {
+      return fuzzy(norm(answer), ["lefaix","kevin lefaix"]);
+    }
+  },
+  {
+    number:"6",
+    text:"Combien de frères et sœurs a Yaya Touré ?",
+    anecdote:"Le saviez-vous ? CAF est l'acronyme de « Confédération Africaine de Football » mais aussi de « Caisse d'Allocations Familiales ».",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/6_v30geu.jpg",
+    type:"mcq",
+    options:["6","8","10","12"],
+    correct:"10"
+  },
+  {
+    number:"7",
+    text:"Habibou a écopé de 2 ans de prison à cause d'une accumulation d'infractions routières. Combien au total ?",
+    anecdote:null,
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/7_oa0mx8.jpg",
+    type:"mcq",
+    options:["57","64","78","85"],
+    correct:"85"
+  },
+  {
+    number:"8",
+    text:"Combien coûte cette tenue portée par Marcus Thuram à Clairefontaine ?",
+    anecdote:"Le saviez-vous ? Marcus Thuram est le fils de Malcolm X.",
+    photo: "https://res.cloudinary.com/dlhz1slly/image/upload/v1780937499/8_fvo84c.jpg",
+    photoClass: "q-photo--bottom",
+    type:"mcq",
+    options:["6 660€","10 330€","16 300€","21 500€"],
+    correct:"10 330€"
+  }
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let currentQ   = 0;
+let wrongCount = 0;
+let selectedMCQ = null;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function norm(s) {
+  return (s||'').trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/['']/g,"'");
+}
+
+function lev(a,b) {
+  const m=a.length, n=b.length;
+  const dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i===0?j:j===0?i:0));
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function fuzzy(input, targets) {
+  if(!input||input.length<2) return false;
+  return targets.some(t=>{
+    const maxDist = t.length<=4?0:t.length<=6?1:2;
+    return lev(norm(input),norm(t))<=maxDist;
+  });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ─── START ───────────────────────────────────────────────────────────────────
+function startQuiz() {
+  currentQ=0; wrongCount=0; selectedMCQ=null;
+  ASSOS.forEach(a=>a.used=false);
+  renderQuestion();
+  showScreen('screen-question');
+}
+
+// ─── RENDER QUESTION ─────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  const pct = (currentQ / QUESTIONS.length) * 100;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-label').textContent = `${currentQ+1} / ${QUESTIONS.length}`;
+  selectedMCQ = null;
+
+  let html = '';
+
+  // Photo slot
+  if(q.photo) {
+    const extraClass = q.photoClass ? ` ${q.photoClass}` : '';
+    html += `<div class="q-photo${extraClass}"><img src="${q.photo}" alt=""></div>`;
+  }
+
+  html += `<div class="q-text">${q.text}</div>`;
+  if(q.anecdote) html += `<div class="anecdote">${q.anecdote}</div>`;
+
+  if(q.type==='text5') {
+    html += `<div class="input-label">Nom de famille uniquement</div>`;
+    html += `<div class="input-group">`;
+    for(let i=0;i<5;i++)
+      html += `<input class="text-input" id="inp${i}" type="text" placeholder="Joueur ${i+1}" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text">`;
+    html += `</div>`;
+  } else if(q.type==='text') {
+    html += `<div class="input-group">`;
+    html += `<input class="text-input" id="inp0" type="text" placeholder="Ta réponse..." autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text">`;
+    html += `</div>`;
+  } else if(q.type==='mcq') {
+    html += `<div class="mcq-group" id="mcq-group">`;
+    q.options.forEach(opt=>{
+      const safeOpt = opt.replace(/'/g,"\\'");
+      html += `<div class="mcq-option" onclick="selectMCQ(this,'${safeOpt}')">
+        <div class="mcq-radio"><div class="mcq-radio-dot"></div></div>
+        <span class="mcq-label">${opt}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<button class="btn btn-black" id="btn-submit" onclick="submitAnswer()"${(q.type==='text'||q.type==='text5') ? ' disabled' : ''}>VALIDER</button>`;
+  html += `<div class="feedback-block" id="feedback-block">
+    <div class="feedback-msg" id="feedback-msg">
+      <span class="feedback-icon" id="feedback-icon"></span>
+      <span id="feedback-text"></span>
+    </div>
+    <button class="btn btn-black" id="btn-next" onclick="handleNext()">CONTINUER</button>
+  </div>`;
+
+  document.getElementById('question-card').innerHTML = html;
+
+  // For text questions: enable submit only when at least one field has content
+  if(q.type==='text') {
+    const inp = document.getElementById('inp0');
+    const btn = document.getElementById('btn-submit');
+    inp?.addEventListener('input', () => { btn.disabled = inp.value.trim().length === 0; });
+  } else if(q.type==='text5') {
+    const btn = document.getElementById('btn-submit');
+    const checkFilled = () => {
+      const vals = Array.from({length:5}, (_,i) => document.getElementById(`inp${i}`)?.value.trim()||'');
+      btn.disabled = vals.every(v => v.length === 0);
+    };
+    for(let i=0;i<5;i++) document.getElementById(`inp${i}`)?.addEventListener('input', checkFilled);
+  }
+}
+
+function selectMCQ(el, value) {
+  if(document.getElementById('btn-submit').disabled) return;
+  document.querySelectorAll('.mcq-option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedMCQ = value;
+}
+
+// ─── SUBMIT ──────────────────────────────────────────────────────────────────
+function submitAnswer() {
+  const q = QUESTIONS[currentQ];
+  const submitBtn = document.getElementById('btn-submit');
+  submitBtn.disabled = true;
+
+  let isCorrect = false;
+
+  if(q.type==='text5') {
+    const answers = [];
+    for(let i=0;i<5;i++) answers.push(document.getElementById(`inp${i}`)?.value||'');
+    isCorrect = q.check(answers);
+    for(let i=0;i<5;i++) {
+      const inp = document.getElementById(`inp${i}`);
+      if(inp) {
+        inp.disabled = true;
+        const val = norm(inp.value);
+        if(val.length > 1) inp.classList.add(fuzzy(val, RENNAIS_10) ? 'valid' : 'invalid');
+      }
+    }
+  } else if(q.type==='text') {
+    const val = document.getElementById('inp0')?.value||'';
+    isCorrect = q.check(val);
+    const inp = document.getElementById('inp0');
+    if(inp) inp.disabled = true;
+  } else if(q.type==='mcq') {
+    if(!selectedMCQ) { submitBtn.disabled=false; return; }
+    isCorrect = selectedMCQ === q.correct;
+    document.querySelectorAll('.mcq-option').forEach(opt=>{
+      opt.classList.add('disabled');
+      const label = opt.querySelector('.mcq-label').textContent;
+      if(label===q.correct) opt.classList.add('correct');
+      else if(label===selectedMCQ && !isCorrect) opt.classList.add('wrong');
+    });
+  }
+
+  submitBtn.style.display = 'none';
+
+  const fb   = document.getElementById('feedback-block');
+  const msg  = document.getElementById('feedback-msg');
+  const icon = document.getElementById('feedback-icon');
+  const txt  = document.getElementById('feedback-text');
+
+  msg.className    = 'feedback-msg ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  icon.textContent = isCorrect ? '✓' : '✗';
+
+  if(isCorrect) {
+    txt.textContent = 'Bonne réponse !';
+  } else {
+    const hasAnswer = (q.type === 'text' || q.type === 'text5') && q.correctAnswer;
+    txt.innerHTML = hasAnswer
+      ? `Tocard !<br><span style="font-weight:300;font-size:13px">La réponse était : ${q.correctAnswer}</span>`
+      : 'Tocard !';
+  }
+  fb.classList.add('show');
+
+  document.getElementById('btn-next').dataset.correct = isCorrect ? '1' : '0';
+  if(!isCorrect) wrongCount++;
+}
+
+function handleNext() {
+  const wasCorrect = document.getElementById('btn-next').dataset.correct === '1';
+  if(!wasCorrect) showForfeit();
+  else advanceQuestion();
+}
+
+// ─── FORFEIT ─────────────────────────────────────────────────────────────────
+function showForfeit() {
+  renderAssoGrid();
+  showScreen('screen-forfeit');
+}
+
+function renderAssoGrid() {
+  const grid = document.getElementById('asso-grid');
+  const continueBtn = document.getElementById('btn-continue');
+  grid.innerHTML = '';
+  continueBtn.style.display = 'none';
+
+  ASSOS.forEach(asso=>{
+    const btn = document.createElement('button');
+    btn.className = 'asso-btn' + (asso.used ? ' used' : '');
+    if(!asso.used) btn.addEventListener('click', ()=>handleDonate(asso, btn));
+    grid.appendChild(btn);
+  });
+}
+
+function handleDonate(asso, btn) {
+  asso.used = true;
+  btn.classList.add('used');
+  document.getElementById('btn-continue').style.display = 'block';
+  if(asso.url && !asso.url.startsWith('#')) window.open(asso.url,'_blank');
+}
+
+function continueAfterForfeit() { advanceQuestion(); }
+
+// ─── ADVANCE ─────────────────────────────────────────────────────────────────
+function advanceQuestion() {
+  currentQ++;
+  if(currentQ >= QUESTIONS.length) showFinal();
+  else { showScreen('screen-question'); renderQuestion(); }
+}
+
+// ─── FINAL ───────────────────────────────────────────────────────────────────
+function showFinal() {
+  document.getElementById('final-amount').textContent = (wrongCount * 5) + '€';
+  showScreen('screen-final');
+}
+</script>
+</body>
+</html>
